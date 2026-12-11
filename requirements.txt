@@ -1,0 +1,7 @@
+﻿python-dotenv
+pydantic
+chromadb
+fastapi
+uvicorn
+streamlit
+google-genai
