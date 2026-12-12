@@ -5,7 +5,7 @@ from pathlib import Path
 def parse_sop_file(file_path: Path) -> list[dict]:
     """Reads a markdown SOP file and splits it into metadata-tagged chunks."""
     # Read the entire text of the file and split it into a list of individual lines
-    text = file_path.read_text(encoding="utf-8")
+    text = file_path.read_text(encoding="utf-8-sig")
     lines = text.splitlines()
 
     # Step A: Extract top-level metadata (SOP_ID, Title, Instrument, Effective_Date)
@@ -24,7 +24,7 @@ def parse_sop_file(file_path: Path) -> list[dict]:
             metadata[key.strip().lower()] = value.strip()
         elif not in_header:
             body_lines.append(line)
-
+    ##print(metadata)
     # Step B: Group the remaining lines into separate chunks per '## ' section
     chunks = []
     current_section = "General"
