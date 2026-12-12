@@ -84,7 +84,7 @@ lab-sop-rag-assistant/
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com
+   git clone https://github.com/rjayrms/lab-sop-rag-assistant.git
    cd lab-sop-rag-assistant
    ```
 
