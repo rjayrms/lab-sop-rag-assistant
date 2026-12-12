@@ -6,12 +6,43 @@ A citation-grounded Retrieval-Augmented Generation (RAG) assistant designed for 
 
 ---
 
+## ⚠️ Problem
+Laboratory personnel frequently spend valuable time locating and interpreting SOPs during troubleshooting events.
+
+Delays in identifying the correct procedure can increase instrument downtime, extend turnaround times, and contribute to workflow bottlenecks.
+
+This project aims to provide rapid, citation-based access to approved procedures while maintaining traceability and compliance.
+
+---
+
 ## 🎯 Project Goals
 * **Zero-Hallucination Grounding:** Every troubleshooting step returned by the assistant is strictly anchored to verified SOP document IDs, revisions, and section headers.
 * **Domain-Aware Chunking:** Preserves SOP metadata (`doc_id`, `title`, `version`, `effective_date`, `section`) during document ingestion rather than relying on naive fixed-character splitting.
 * **End-to-End Architecture:** Built backend-first using Python, ChromaDB, Google Gemini API, FastAPI, Pydantic, and Streamlit.
 
 ---
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart TD
+    subgraph Offline ["1. Offline Ingestion & Indexing Pipeline"]
+        A["📄 Raw QC SOPs & Manuals<br/>(data/raw_sops/*.md)"] --> B["⚙️ Section & Metadata Parser<br/>(src/ingest.py)"]
+        B --> C["📦 Structured Chunks + Metadata<br/>(data/processed/chunks.json)"]
+        C --> D["🧠 Embedding Model<br/>(Google GenAI Embeddings)"]
+        D --> E[("🗄️ ChromaDB Vector Store<br/>(Indexed Vectors + SOP Metadata)")]
+    end
+
+    subgraph Online ["2. Real-Time Troubleshooting & Citation Pipeline"]
+        F["🧑‍🔬 Lab Analyst Query<br/>(Streamlit UI → FastAPI)"] --> G["🔍 Semantic Search<br/>(src/retrieve.py)"]
+        E <-->|"Top-K Matching SOP Sections"| G
+        G --> H["🤖 Grounded Generation<br/>(Gemini API + Pydantic Schema)"]
+        H --> I["✅ Verified Response<br/>(Troubleshooting Steps + SOP ID & Section Citations)"]
+    end
+
+    style Offline fill:#f8fafc,stroke:#94a3b8,stroke-width:1px
+    style Online fill:#f0fdf4,stroke:#86efac,stroke-width:1px
+```
 
 ## 📂 Project Structure
 
