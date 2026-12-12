@@ -2,6 +2,11 @@
 
 > **Status:** 🚧 Active Development (Phase 2 Complete — Vector Storage & Semantic Retrieval Built)
 
+## 📖 About
+A citation-grounded Retrieval-Augmented Generation (RAG) assistant designed for cGMP Quality Control (QC) laboratory workflows. This tool enables lab analysts to quickly query Standard Operating Procedures (SOPs) and instrument troubleshooting manuals with strict source citations to reduce out-of-specification (OOS) investigation and equipment downtime.
+
+---
+
 ## ⚠️ Problem
 Laboratory personnel frequently spend valuable time locating and interpreting SOPs during troubleshooting events.
 
