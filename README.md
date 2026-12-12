@@ -1,10 +1,6 @@
 # 🧪 Lab SOP & Instrument Troubleshooting Assistant (RAG)
 
-> **Status:** 🚧 Active Development (Phase 1 Complete — Ingestion Pipeline Built)
-
-A citation-grounded Retrieval-Augmented Generation (RAG) assistant designed for cGMP Quality Control (QC) laboratory workflows. This tool enables lab analysts to quickly query Standard Operating Procedures (SOPs) and instrument troubleshooting manuals with strict source citations to reduce out-of-specification (OOS) investigation and equipment downtime.
-
----
+> **Status:** 🚧 Active Development (Phase 2 Complete — Vector Storage & Semantic Retrieval Built)
 
 ## ⚠️ Problem
 Laboratory personnel frequently spend valuable time locating and interpreting SOPs during troubleshooting events.
@@ -17,7 +13,7 @@ This project aims to provide rapid, citation-based access to approved procedures
 
 ## 🎯 Project Goals
 * **Zero-Hallucination Grounding:** Every troubleshooting step returned by the assistant is strictly anchored to verified SOP document IDs, revisions, and section headers.
-* **Domain-Aware Chunking:** Preserves SOP metadata (`doc_id`, `title`, `version`, `effective_date`, `section`) during document ingestion rather than relying on naive fixed-character splitting.
+* **Domain-Aware Chunking:** Preserves SOP metadata (`sop_id`, `title`, `instrument`, `effective_date`, `section`) during document ingestion rather than relying on naive fixed-character splitting.
 * **End-to-End Architecture:** Built backend-first using Python, ChromaDB, Google Gemini API, FastAPI, Pydantic, and Streamlit.
 
 ---
@@ -29,8 +25,8 @@ flowchart TD
     subgraph Offline ["1. Offline Ingestion & Indexing Pipeline"]
         A["📄 Raw QC SOPs & Manuals<br/>(data/raw_sops/*.md)"] --> B["⚙️ Section & Metadata Parser<br/>(src/ingest.py)"]
         B --> C["📦 Structured Chunks + Metadata<br/>(data/processed/chunks.json)"]
-        C --> D["🧠 Embedding Model<br/>(Google GenAI Embeddings)"]
-        D --> E[("🗄️ ChromaDB Vector Store<br/>(Indexed Vectors + SOP Metadata)")]
+        C --> D["🧠 Embedding Model<br/>(gemini-embedding-001)"]
+        D --> E[("🗄️ ChromaDB Vector Store<br/>(data/chroma_db/)")]
     end
 
     subgraph Online ["2. Real-Time Troubleshooting & Citation Pipeline"]
@@ -44,17 +40,24 @@ flowchart TD
     style Online fill:#f0fdf4,stroke:#86efac,stroke-width:1px
 ```
 
+---
+
 ## 📂 Project Structure
 
 ```text
 lab-sop-rag-assistant/
 ├── data/
 │   ├── raw_sops/            # Markdown QC SOPs & instrument troubleshooting guides
-│   └── processed/           # Parsed JSON chunks (gitignored)
-├── docs/                    # Architecture diagrams and system design notes
+│   ├── processed/           # Parsed JSON chunks (gitignored)
+│   └── chroma_db/           # Persistent ChromaDB vector store (gitignored)
+├── docs/
+│   └── engineering_notes.md # Debugging log & architectural decisions
 ├── evals/                   # Ground-truth Q&A test cases for retrieval accuracy
 ├── src/
-│   └── ingest.py            # Parses SOP frontmatter metadata and splits by section
+│   ├── ingest.py            # Parses SOP metadata (UTF-8 BOM safe) & splits by section
+│   ├── embed.py             # Generates Gemini embeddings & indexes into ChromaDB
+│   └── retrieve.py          # Performs top-K semantic vector search over indexed SOPs
+├── .env                     # API keys (gitignored)
 ├── .gitignore
 ├── requirements.txt
 └── README.md
@@ -65,15 +68,15 @@ lab-sop-rag-assistant/
 ## 🛠️ Tech Stack
 * **Language:** Python 3.11+
 * **Vector Database:** ChromaDB
-* **LLM & Embeddings:** Google GenAI SDK (`google-genai`)
+* **LLM & Embeddings:** Google GenAI SDK (`google-genai`, `gemini-embedding-001`)
 * **Backend API:** FastAPI + Uvicorn + Pydantic
 * **Frontend UI:** Streamlit
 
 ---
 
 ## 🚀 Roadmap & Progress
-- [x] **Phase 1: Data & Ingestion** — Created sample QC SOPs (`SOP-QC-014`, `SOP-EQ-008`) and built section-level metadata parser (`src/ingest.py`).
-- [ ] **Phase 2: Vector Storage & Retrieval** — Embed processed chunks into ChromaDB and implement semantic search (`src/embed.py`, `src/retrieve.py`).
+- [x] **Phase 1: Data & Ingestion** — Created sample QC SOPs (`SOP-QC-014`, `SOP-EQ-008`) and built UTF-8 BOM-safe section-level metadata parser (`src/ingest.py`).
+- [x] **Phase 2: Vector Storage & Retrieval** — Embedded processed chunks using `gemini-embedding-001` into ChromaDB (`src/embed.py`) and built top-K semantic search (`src/retrieve.py`).
 - [ ] **Phase 3: Citation-Grounded Generation** — Connect retrieved context to Gemini with strict Pydantic output schemas (`src/generate.py`).
 - [ ] **Phase 4: API & Evaluation** — Expose FastAPI endpoints and run retrieval/citation accuracy benchmarks (`evals/`).
 - [ ] **Phase 5: Frontend UI** — Build an interactive analyst interface in Streamlit.
@@ -84,7 +87,7 @@ lab-sop-rag-assistant/
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/rjayrms/lab-sop-rag-assistant.git
+   git clone https://github.com
    cd lab-sop-rag-assistant
    ```
 
@@ -99,7 +102,15 @@ lab-sop-rag-assistant/
    pip install -r requirements.txt
    ```
 
-4. **Run the ingestion pipeline:**
+4. **Configure environment variables:**
+   Create a `.env` file in the root directory and add your API key:
+   ```env
+   GEMINI_API_KEY=your_api_key_here
+   ```
+
+5. **Run the ingestion & embedding pipeline:**
    ```powershell
    python src/ingest.py
+   python src/embed.py
+   python src/retrieve.py
    ```
