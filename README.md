@@ -83,7 +83,7 @@ lab-sop-rag-assistant/
 ## 🚀 Roadmap & Progress
 - [x] **Phase 1: Data & Ingestion** — Created sample QC SOPs (`SOP-QC-014`, `SOP-EQ-008`) and built UTF-8 BOM-safe section-level metadata parser (`src/ingest.py`).
 - [x] **Phase 2: Vector Storage & Retrieval** — Embedded processed chunks using `gemini-embedding-001` into ChromaDB (`src/embed.py`) and built top-K semantic search (`src/retrieve.py`).
-- [x] **Phase 3: Citation-Grounded Generation** — Connected retrieved context to gemini-3.5-flash-lite with Pydantic output schemas and retry handling (src/generate.py).
+- [x] **Phase 3: Citation-Grounded Generation** — Connected retrieved context to gemini-3.5-flash-lite with Pydantic output schemas and retry handling (`src/generate.py`).
 - [ ] **Phase 4: API & Evaluation** — Expose FastAPI endpoints and run retrieval/citation accuracy benchmarks (`evals/`).
 - [ ] **Phase 5: Frontend UI** — Build an interactive analyst interface in Streamlit.
 
