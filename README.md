@@ -60,10 +60,9 @@ lab-sop-rag-assistant/
 ├── evals/                   # Ground-truth Q&A test cases for retrieval accuracy
 ├── src/
 │   ├── ingest.py            # Parses SOP metadata (UTF-8 BOM safe) & splits by section
-│   ├── embed.py             # Generates Gemini embeddings & indexes into ChromaDB
+│   ├── embed.py             # Generates local Ollama embeddings (nomic-embed-text)
 │   ├── retrieve.py          # Performs top-K semantic vector search over indexed SOPs
-│   └── generate.py          # Generates Pydantic-validated answers with SOP citations
-├── .env                     # API keys (gitignored)
+│   └── generate.py          # Generates Pydantic answers via local gemma4:12b
 ├── .gitignore
 ├── requirements.txt
 └── README.md
