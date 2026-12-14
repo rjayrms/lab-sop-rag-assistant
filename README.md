@@ -45,6 +45,11 @@ flowchart TD
     style Offline fill:#f8fafc,stroke:#94a3b8,stroke-width:1px
     style Online fill:#f0fdf4,stroke:#86efac,stroke-width:1px
 ```
+---
+
+## 🖥️ UI Preview
+
+![cGMP QC Lab Troubleshooter Streamlit UI](docs/ui_preview.png)
 
 ---
 
@@ -96,7 +101,7 @@ lab-sop-rag-assistant/
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com
+   git clone https://github.com/rjayrms/lab-sop-rag-assistant
    cd lab-sop-rag-assistant
    ```
 
