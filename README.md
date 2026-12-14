@@ -1,6 +1,7 @@
 # 🧪 Lab SOP & Instrument Troubleshooting Assistant (RAG)
 
-> **Status:** 🚧 Active Development (Phase 3 Complete — Citation-Grounded Generation Built)
+> **Status:** 🚧 Active Development (Phase 4 Complete — FastAPI Backend & Evaluation Benchmarks Built)
+
 
 ## 📖 About
 A citation-grounded Retrieval-Augmented Generation (RAG) assistant designed for cGMP Quality Control (QC) laboratory workflows. This tool enables lab analysts to quickly query Standard Operating Procedures (SOPs) and instrument troubleshooting manuals with strict source citations to reduce out-of-specification (OOS) investigation and equipment downtime.
@@ -57,12 +58,14 @@ lab-sop-rag-assistant/
 │   └── chroma_db/           # Persistent ChromaDB vector store (gitignored)
 ├── docs/
 │   └── engineering_notes.md # Debugging log & architectural decisions
-├── evals/                   # Ground-truth Q&A test cases for retrieval accuracy
+├── evals/
+│   └── run_eval.py          # Automated retrieval & grounding benchmark
 ├── src/
-│   ├── ingest.py            # Parses SOP metadata (UTF-8 BOM safe) & splits by section
-│   ├── embed.py             # Generates local Ollama embeddings (nomic-embed-text)
-│   ├── retrieve.py          # Performs top-K semantic vector search over indexed SOPs
-│   └── generate.py          # Generates Pydantic answers via local gemma4:12b
+│   ├── ingest.py            # Section-aware SOP parser
+│   ├── embed.py             # Local Ollama vector indexer
+│   ├── retrieve.py          # Top-K semantic vector search
+│   ├── generate.py          # Pydantic-grounded Gemma 4 generator
+│   └── api.py               # FastAPI /health and /ask endpoints
 ├── .gitignore
 ├── requirements.txt
 └── README.md
@@ -83,7 +86,7 @@ lab-sop-rag-assistant/
 - [x] **Phase 1: Data & Ingestion** — Created sample QC SOPs (`SOP-QC-014`, `SOP-EQ-008`) and built UTF-8 BOM-safe section-level metadata parser (`src/ingest.py`).
 - [x] **Phase 2: Vector Storage & Retrieval** — Embedded processed chunks locally using Ollama (`nomic-embed-text`) into ChromaDB (`src/embed.py`) and built top-K semantic search (`src/retrieve.py`).
 - [x] **Phase 3: Citation-Grounded Generation** — Connected retrieved context to local `gemma4:12b` via Ollama with strict Pydantic output schemas (`src/generate.py`).
-- [ ] **Phase 4: API & Evaluation** — Expose FastAPI endpoints and run retrieval/citation accuracy benchmarks (`evals/`).
+- [x] **Phase 4: API & Evaluation** — Exposed FastAPI endpoints (`src/api.py`) and built automated retrieval/citation accuracy benchmarks (`evals/run_eval.py` — 85.7% grounding, 80.0% citation accuracy).
 - [ ] **Phase 5: Frontend UI** — Build an interactive analyst interface in Streamlit.
 
 ---

@@ -41,3 +41,12 @@
 * **Affected Components:** `src/embed.py`, `src/retrieve.py`, `src/generate.py`, `requirements.txt`
 * **Motivation:** Cloud inference endpoints introduced model deprecation churn (`text-embedding-004`, `gemini-2.5-flash`), transient `503` availability spikes, and external API dependencies unsuitable for air-gapped or data-sensitive cGMP laboratory environments.
 * **Resolution:** Migrated both vector embeddings (`nomic-embed-text`) and structured Pydantic response generation (`gemma4:12b` via `format=TroubleshootingResponse.model_json_schema()`) to local Ollama (`ollama` Python SDK), eliminating external API keys and rebuilding `data/chroma_db/` locally.
+
+---
+
+## Issue #6: `gemma4:12b` Empty JSON Content Under Strict Schema Mode
+* **Date:** December 2026
+* **Affected Component:** `src/generate.py` (Ollama `gemma4:12b`)
+* **Symptom:** Passing `format=TroubleshootingResponse.model_json_schema()` to `gemma4:12b` caused the model to spend tokens in thinking mode and return an empty `response.message.content` string (`ValidationError: EOF while parsing a value`).
+* **Resolution:** Set `think=False` and `format="json"` in `ollama.chat()`, added an explicit JSON structure template to the system prompt, and stripped any Markdown fences via regex before calling `TroubleshootingResponse.model_validate_json()`.
+

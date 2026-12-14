@@ -1,13 +1,12 @@
+import re
 import ollama
 from pydantic import BaseModel, Field
-from retrieve import retrieve_sops
-
+from src.retrieve import retrieve_sops
 
 class Citation(BaseModel):
     sop_id: str = Field(description="Official SOP document ID, e.g., SOP-EQ-008")
     title: str = Field(description="Title of the SOP document")
     section: str = Field(description="Exact section header where the procedure was found")
-
 
 class TroubleshootingResponse(BaseModel):
     is_grounded: bool = Field(
@@ -22,7 +21,6 @@ class TroubleshootingResponse(BaseModel):
     citations: list[Citation] = Field(
         description="List of specific SOP documents and sections used to generate the answer."
     )
-
 
 def format_context(matches: list[dict]) -> str:
     """Formats retrieved ChromaDB matches into a clearly labeled reference block."""
@@ -41,7 +39,6 @@ def format_context(matches: list[dict]) -> str:
         context_blocks.append(block)
     return "\n".join(context_blocks)
 
-
 def generate_answer(query: str, top_k: int = 3, model_name: str = "gemma4:12b") -> TroubleshootingResponse:
     """Retrieves relevant SOP sections and generates a local citation-grounded response."""
     matches = retrieve_sops(query=query, top_k=top_k)
@@ -51,9 +48,11 @@ def generate_answer(query: str, top_k: int = 3, model_name: str = "gemma4:12b") 
         "You are a cGMP Quality Control (QC) Laboratory Troubleshooting Assistant. "
         "Answer the analyst's question using ONLY the provided SOURCE DOCUMENT excerpts. "
         "Do NOT invent steps, thresholds, or procedures not explicitly stated in the text. "
-        "If the provided SOPs do not contain the answer, set is_grounded to False, state clearly "
-        "that the approved SOPs do not cover the issue, and leave troubleshooting_steps empty. "
-        "Always include exact SOP ID, Title, and Section citations for every claim."
+        "If the provided SOPs do not contain the answer, set is_grounded to false, state clearly "
+        "that the approved SOPs do not cover the issue, leave troubleshooting_steps as [], and leave citations as []. "
+        "Respond ONLY with valid JSON matching this exact structure:\n"
+        '{"is_grounded": true, "summary": "...", "troubleshooting_steps": ["step 1", "step 2"], '
+        '"citations": [{"sop_id": "SOP-EQ-008", "title": "...", "section": "..."}]}'
     )
 
     user_prompt = (
@@ -67,35 +66,12 @@ def generate_answer(query: str, top_k: int = 3, model_name: str = "gemma4:12b") 
             {"role": "system", "content": system_instruction},
             {"role": "user", "content": user_prompt},
         ],
-        format=TroubleshootingResponse.model_json_schema(),
+        format="json",
+        think=False,
         options={"temperature": 0.1},
     )
 
-    return TroubleshootingResponse.model_validate_json(response.message.content)
+    raw_json = response.message.content.strip()
+    raw_json = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_json, flags=re.DOTALL).strip()
 
-
-if __name__ == "__main__":
-    test_queries = [
-        "The analyzer is throwing an E-210 flow error. What steps should I take?",
-        "How do I calibrate the centrifuge RPM sensor?",
-    ]
-
-    for query in test_queries:
-        print("=" * 60)
-        print(f"Query: {query}\n")
-
-        result = generate_answer(query, top_k=2)
-
-        print(f"Grounded in SOPs: {result.is_grounded}")
-        print(f"Summary: {result.summary}")
-
-        if result.troubleshooting_steps:
-            print("\nTroubleshooting Steps:")
-            for step in result.troubleshooting_steps:
-                print(f"  - {step}")
-
-        if result.citations:
-            print("\nCitations:")
-            for cite in result.citations:
-                print(f"  * [{cite.sop_id}] {cite.title} — {cite.section}")
-        print()
+    return TroubleshootingResponse.model_validate_json(raw_json)
