@@ -97,6 +97,18 @@ lab-sop-rag-assistant/
 
 ---
 
+## 🔮 Future Enhancements (Production cGMP Scaling)
+
+To transition this prototype from structured Markdown SOPs to full-scale controlled laboratory document libraries, the next development phase focuses on:
+
+* **Interactive SOP Upload Pipeline (`POST /upload`):** Add a Streamlit sidebar file uploader (`st.file_uploader`) paired with a FastAPI ingestion endpoint for incremental `.pdf`, `.docx`, and `.md` indexing via deterministic ChromaDB `upsert` operations.
+* **Multi-Format & Table-Aware Parsing:** Integrate `PyMuPDF4LLM` and `python-docx` to extract official controlled SOPs while preserving troubleshooting decision tables and stripping repeated page headers and footers.
+* **Sub-Section Chunking with Parent Metadata:** Split long, multi-page SOP sections into overlapping ~500-token sub-chunks while inheriting parent `sop_id`, `revision`, and `section` metadata.
+* **Hybrid Retrieval (BM25 + Vector Search):** Combine dense semantic embeddings with BM25 keyword matching so exact instrument error codes (e.g., `E-104`) and SOP IDs rank accurately across large corpora.
+* **cGMP Revision & Effective-Date Control:** Enforce metadata filtering (`status="Effective"`) and automatically supersede prior document revisions upon upload so retired procedures are never retrieved.
+
+---
+
 ## ⚙️ Local Setup
 
 1. **Clone the repository:**
