@@ -30,14 +30,14 @@ flowchart TD
     subgraph Offline ["1. Offline Ingestion & Indexing Pipeline"]
         A["📄 Raw QC SOPs & Manuals<br/>(data/raw_sops/*.md)"] --> B["⚙️ Section & Metadata Parser<br/>(src/ingest.py)"]
         B --> C["📦 Structured Chunks + Metadata<br/>(data/processed/chunks.json)"]
-        C --> D["🧠 Embedding Model<br/>(gemini-embedding-001)"]
+        C --> D["🧠 Local Embedding Model<br/>(Ollama: nomic-embed-text)"]
         D --> E[("🗄️ ChromaDB Vector Store<br/>(data/chroma_db/)")]
     end
 
     subgraph Online ["2. Real-Time Troubleshooting & Citation Pipeline"]
         F["🧑‍🔬 Lab Analyst Query<br/>(Streamlit UI → FastAPI)"] --> G["🔍 Semantic Search<br/>(src/retrieve.py)"]
         E <-->|"Top-K Matching SOP Sections"| G
-        G --> H["🤖 Grounded Generation<br/>(gemini-3.5-flash-lite + Pydantic Schema)"]
+        G --> H["🤖 Local Grounded Generation<br/>(Ollama: gemma4:12b + Pydantic Schema)"]
         H --> I["✅ Verified Response<br/>(Troubleshooting Steps + SOP ID & Section Citations)"]
     end
 
@@ -74,15 +74,15 @@ lab-sop-rag-assistant/
 ## 🛠️ Tech Stack
 * **Language:** Python 3.11+
 * **Vector Database:** ChromaDB
-* **LLM & Embeddings:** Google GenAI SDK (`google-genai`, `gemini-embedding-001`,`gemini-3.5-flash-lite`)
+* **LLM & Embeddings (Local Offline):** Ollama (`nomic-embed-text`, `gemma4:12b`)
 * **Backend API:** FastAPI + Uvicorn + Pydantic
 * **Frontend UI:** Streamlit
 
 ---
 
 ## 🚀 Roadmap & Progress
-- [x] **Phase 1: Data & Ingestion** — Created sample QC SOPs (`SOP-QC-014`, `SOP-EQ-008`) and built UTF-8 BOM-safe section-level metadata parser (`src/ingest.py`).
-- [x] **Phase 2: Vector Storage & Retrieval** — Embedded processed chunks using `gemini-embedding-001` into ChromaDB (`src/embed.py`) and built top-K semantic search (`src/retrieve.py`).
+- [x] **Phase 2: Vector Storage & Retrieval** — Embedded processed chunks locally using Ollama (`nomic-embed-text`) into ChromaDB (`src/embed.py`) and built top-K semantic search (`src/retrieve.py`).
+- [x] **Phase 3: Citation-Grounded Generation** — Connected retrieved context to local `gemma4:12b` via Ollama with strict Pydantic output schemas (`src/generate.py`).
 - [x] **Phase 3: Citation-Grounded Generation** — Connected retrieved context to gemini-3.5-flash-lite with Pydantic output schemas and retry handling (`src/generate.py`).
 - [ ] **Phase 4: API & Evaluation** — Expose FastAPI endpoints and run retrieval/citation accuracy benchmarks (`evals/`).
 - [ ] **Phase 5: Frontend UI** — Build an interactive analyst interface in Streamlit.
@@ -108,11 +108,11 @@ lab-sop-rag-assistant/
    pip install -r requirements.txt
    ```
 
-4. **Configure environment variables:**
-   Create a `.env` file in the root directory and add your API key:
-   ```env
-   GEMINI_API_KEY=your_api_key_here
-   ```
+4. **Ensure Ollama models are pulled locally:**
+   ```powershell
+   ollama pull nomic-embed-text
+   ollama pull gemma4:12b
+
 
 5. **Run the ingestion & embedding pipeline:**
    ```powershell

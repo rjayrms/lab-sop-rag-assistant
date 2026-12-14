@@ -33,3 +33,11 @@
 * **Symptom:** Calling `generate_content()` intermittently raised `google.genai.errors.ServerError: 503 UNAVAILABLE` due to temporary server demand spikes.
 * **Root Cause:** Cloud inference endpoints experience brief high-demand windows that require client-side fault tolerance.
 * **Resolution:** Wrapped `ai_client.models.generate_content()` in a 3-attempt retry loop with exponential backoff (`2s`, `4s`) for transient `503` responses, improving pipeline resilience without crashing analyst queries.
+
+---
+
+## Architectural Decision #5: Migration to Local Offline Ollama Stack (`nomic-embed-text` + `gemma4:12b`)
+* **Date:** December 2026
+* **Affected Components:** `src/embed.py`, `src/retrieve.py`, `src/generate.py`, `requirements.txt`
+* **Motivation:** Cloud inference endpoints introduced model deprecation churn (`text-embedding-004`, `gemini-2.5-flash`), transient `503` availability spikes, and external API dependencies unsuitable for air-gapped or data-sensitive cGMP laboratory environments.
+* **Resolution:** Migrated both vector embeddings (`nomic-embed-text`) and structured Pydantic response generation (`gemma4:12b` via `format=TroubleshootingResponse.model_json_schema()`) to local Ollama (`ollama` Python SDK), eliminating external API keys and rebuilding `data/chroma_db/` locally.
