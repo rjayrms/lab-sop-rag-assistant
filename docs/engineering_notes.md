@@ -50,3 +50,11 @@
 * **Symptom:** Passing `format=TroubleshootingResponse.model_json_schema()` to `gemma4:12b` caused the model to spend tokens in thinking mode and return an empty `response.message.content` string (`ValidationError: EOF while parsing a value`).
 * **Resolution:** Set `think=False` and `format="json"` in `ollama.chat()`, added an explicit JSON structure template to the system prompt, and stripped any Markdown fences via regex before calling `TroubleshootingResponse.model_validate_json()`.
 
+---
+
+## Architectural Decision #7: Streamlit Analyst UI & Audit Log Export (Phase 5)
+* **Date:** December 2026
+* **Affected Components:** `app.py`, `requirements.txt`
+* **Motivation:** Laboratory analysts in regulated cGMP environments need an intuitive, browser-based interface to query equipment SOPs, inspect exact source citations (`sop_id` and section headers), and export timestamped session records for quality documentation without relying on external cloud services.
+* **Resolution:** Built `app.py` using Streamlit connected to the local FastAPI backend (`POST /ask` and `GET /health`) with split client timeouts (`5s` for health checks vs. `120s` for `gemma4:12b` inference), explicit out-of-scope guardrail alerts (`is_grounded: False`), and a one-click timestamped Markdown Audit Log export (`sop_troubleshooting_YYYYMMDD_HHMM.md`).
+
