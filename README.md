@@ -19,7 +19,7 @@ This project aims to provide rapid, citation-based access to approved procedures
 ## 🎯 Project Goals
 * **Zero-Hallucination Grounding:** Every troubleshooting step returned by the assistant is strictly anchored to verified SOP document IDs, revisions, and section headers.
 * **Domain-Aware Chunking:** Preserves SOP metadata (`sop_id`, `title`, `instrument`, `effective_date`, `section`) during document ingestion rather than relying on naive fixed-character splitting.
-* **End-to-End Architecture:** Built backend-first using Python, ChromaDB, Google Gemini API, FastAPI, Pydantic, and Streamlit.
+* **End-to-End Architecture:** Built backend-first using Python, ChromaDB, Ollama, FastAPI, Pydantic, and Streamlit.
 
 ---
 
@@ -80,9 +80,9 @@ lab-sop-rag-assistant/
 ---
 
 ## 🚀 Roadmap & Progress
+- [x] **Phase 1: Data & Ingestion** — Created sample QC SOPs (`SOP-QC-014`, `SOP-EQ-008`) and built UTF-8 BOM-safe section-level metadata parser (`src/ingest.py`).
 - [x] **Phase 2: Vector Storage & Retrieval** — Embedded processed chunks locally using Ollama (`nomic-embed-text`) into ChromaDB (`src/embed.py`) and built top-K semantic search (`src/retrieve.py`).
 - [x] **Phase 3: Citation-Grounded Generation** — Connected retrieved context to local `gemma4:12b` via Ollama with strict Pydantic output schemas (`src/generate.py`).
-- [x] **Phase 3: Citation-Grounded Generation** — Connected retrieved context to gemini-3.5-flash-lite with Pydantic output schemas and retry handling (`src/generate.py`).
 - [ ] **Phase 4: API & Evaluation** — Expose FastAPI endpoints and run retrieval/citation accuracy benchmarks (`evals/`).
 - [ ] **Phase 5: Frontend UI** — Build an interactive analyst interface in Streamlit.
 
@@ -111,7 +111,7 @@ lab-sop-rag-assistant/
    ```powershell
    ollama pull nomic-embed-text
    ollama pull gemma4:12b
-
+   ```
 
 5. **Run the ingestion & embedding pipeline:**
    ```powershell
