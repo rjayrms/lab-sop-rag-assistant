@@ -2,7 +2,7 @@
 
 A local, air-gapped Retrieval-Augmented Generation (RAG) system designed for **Quality Control (QC) Laboratories** operating under **cGMP** compliance. The assistant retrieves approved Standard Operating Procedures (`.md`, `.pdf`, `.docx`) and generates structured, citation-backed troubleshooting procedures with strict anti-hallucination guardrails.
 
-![UI Preview](docs/ui_preview.png)
+![UI Preview](docs/ui_preview1.png)
 
 ---
 
