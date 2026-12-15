@@ -8,3 +8,6 @@ requests
 pymupdf4llm
 python-docx
 python-multipart
+rank_bm25
+
+rank_bm25
