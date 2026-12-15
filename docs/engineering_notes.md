@@ -66,3 +66,11 @@
 * **Motivation:** Supporting controlled `.pdf` and `.docx` SOPs alongside `.md` requires table-aware parsing, sub-section chunking, incremental ChromaDB `upsert` indexing without stale revision collisions, and a browser-based upload workflow; additionally, local multi-model code generation (`Gemma` + `Qwen`) exhibited context truncation and stubbed regressions when full source files were not injected directly.
 * **Resolution:** Extended `src/ingest.py` with `pymupdf4llm` and `python-docx` parsers plus overlapping sub-section chunking (`1800`/`200` chars), updated `src/embed.py` to purge stale `sop_id` vectors before deterministic `upsert`, added `POST /upload` in `src/api.py` paired with an expandable Streamlit sidebar uploader in `app.py`, and hardened the local Open WebUI builder pipe with live `PROJECT_DIR` file reading, automated Python `ast.parse()` stub detection, and a 5-stage `Gemma` fallback verification loop.
 
+---
+
+## Architectural Decision #9: Weighted Hybrid Retrieval (RRF) & cGMP Revision Control (Phase 6)
+* **Date:** December 2026
+* **Affected Components:** `src/ingest.py`, `src/retrieve.py`, `requirements.txt`
+* **Motivation:** Pure dense vector search (`nomic-embed-text`) can miss exact alphanumeric instrument fault codes (e.g., `E-104`, `CAL-02`) across large SOP libraries, while unguarded vector queries risk retrieving retired or superseded SOP revisions that violate cGMP compliance.
+* **Resolution:** Added `status` metadata extraction (`default="Effective"`) in `src/ingest.py`, enforced strict `where={"status": "Effective"}` ChromaDB metadata filtering in `src/retrieve.py`, and implemented weighted Reciprocal Rank Fusion (RRF) combining dense semantic search (`0.7` weight) with `rank-bm25` (`BM25Okapi`, `0.3` weight) so exact error codes rank #1 while retired documents remain excluded from analyst responses.
+

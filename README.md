@@ -22,6 +22,7 @@ This project solves all three constraints with a **100% local, air-gapped RAG pi
 
 * **100% Local & Air-Gapped Inference:** Powered by **Ollama** (`gemma4:12b` + `nomic-embed-text`) and **ChromaDB**—zero external API calls or cloud data exposure for proprietary laboratory SOPs.
 * **Multi-Format SOP Ingestion & Live Upload (`POST /upload`):** Supports structured `.md`, `.pdf` (`PyMuPDF4LLM`), and `.docx` (`python-docx`) SOPs with table preservation, overlapping sub-section chunking, and incremental ChromaDB `upsert` indexing directly from the Streamlit sidebar.
+* **Hybrid Retrieval & Revision Control:** Combines weighted dense semantic search (`0.7` via `nomic-embed-text`) with `BM25Okapi` keyword matching (`0.3`) via Reciprocal Rank Fusion (RRF), strictly filtered to `status="Effective"` SOPs so exact error codes rank #1 and retired revisions never leak into answers.
 * **Strict cGMP Grounding & Guardrails:** Enforces structured JSON outputs (`summary`, `troubleshooting_steps`, `citations`, `is_grounded`) and automatically refuses out-of-scope or unsupported queries (`is_grounded: false`).
 * **Analyst-Ready Streamlit UI & Audit Export:** Displays diagnostic summaries, numbered step-by-step procedures, expandable SOP section citations, real-time backend health monitoring, and one-click `.md` Q&A audit log downloads.
 
@@ -31,15 +32,15 @@ This project solves all three constraints with a **100% local, air-gapped RAG pi
 
 ```mermaid
 flowchart TD
-    A["Controlled SOPs (.md, .pdf, .docx)"] --> B["src/ingest.py • Table Parser & Chunker"]
+    A["Controlled SOPs (.md, .pdf, .docx)"] --> B["src/ingest.py • Table Parser & Sub-Chunker"]
     B --> C["src/embed.py • nomic-embed-text Upsert"]
     C --> D[("ChromaDB Vector Store")]
 
     E["Streamlit UI (app.py)"] -- "POST /upload" --> B
     E -- "POST /ask" --> F["FastAPI Backend (src/api.py)"]
-    F --> G["src/retrieve.py • Top-K Search"]
+    F --> G["src/retrieve.py • Hybrid Search (0.7 Vector + 0.3 BM25 + Effective Filter)"]
     G <--> D
-    G --> H["src/generate.py • gemma4:12b JSON"]
+    G --> H["src/generate.py • gemma4:12b JSON (temp=0.0)"]
     H --> E
 ```
 
@@ -58,23 +59,23 @@ Evaluated against a 7-query cGMP laboratory benchmark (`evals/run_eval.py`) cove
 
 ## 🚀 Roadmap & Progress
 
-* [x] **Phase 1 — Ingestion & Chunking (`src/ingest.py`):** Section-aware Markdown parser preserving SOP ID, title, instrument, and effective date metadata.
-* [x] **Phase 2 — Local Embeddings & Vector Store (`src/embed.py`):** Local vector indexing using `nomic-embed-text` and persistent ChromaDB storage.
-* [x] **Phase 3 — Grounded Generation (`src/generate.py`):** Schema-enforced JSON troubleshooting responses via `gemma4:12b` (`think=False`) with out-of-scope refusal guardrails.
-* [x] **Phase 4 — FastAPI Backend & Evaluation Suite (`src/api.py`, `evals/run_eval.py`):** REST endpoints (`/health`, `/ask`) and automated grounding/citation benchmarking.
-* [x] **Phase 5 — Streamlit Analyst UI (`app.py`):** Interactive chat interface with numbered procedures, citation cards, health checks, and `.md` audit log export.
+* [x] **Phase 1 — Ingestion & Chunking:** Built a section-aware parser capturing SOP identifiers, titles, instruments, and effective dates.
+* [x] **Phase 2 — Vector Store:** Set up local semantic indexing with persistent ChromaDB storage.
+* [x] **Phase 3 — Guardrailed Generation:** Enforced structured JSON outputs with automatic refusal for unsupported queries.
+* [x] **Phase 4 — API & Evaluation:** Added REST endpoints and automated grounding and citation benchmarks.
+* [x] **Phase 5 — Analyst UI:** Created an interactive web interface with numbered procedures, citation cards, health status checks, and Markdown log exports.
+* [x] **Phase 6 — Production Scaling:** Added live sidebar file uploads, PDF/DOCX table extraction, overlapping sub-chunking, weighted Hybrid Search (`0.7` vector + `0.3` BM25 via RRF), and active `Effective` status filtering.
 
 ---
 
-## 🔮 Future Enhancements (Production cGMP Scaling)
+## 🔮 Future Enhancements (Enterprise cGMP Readiness)
 
-To transition this prototype from structured Markdown SOPs to full-scale controlled laboratory document libraries, the Phase 6 production roadmap tracks:
+With core multi-format ingestion, hybrid search, and revision filtering complete, future iterations target enterprise quality management integration:
 
-* [x] **Interactive SOP Upload Pipeline (`POST /upload`):** Streamlit sidebar file uploader (`st.file_uploader`) paired with a FastAPI ingestion endpoint for incremental `.pdf`, `.docx`, and `.md` indexing via deterministic ChromaDB `upsert` operations.
-* [x] **Multi-Format & Table-Aware Parsing:** Integrated `PyMuPDF4LLM` and `python-docx` to extract official controlled SOPs while preserving troubleshooting decision tables.
-* [x] **Sub-Section Chunking with Parent Metadata:** Automatic splitting of long SOP sections (>2,000 characters) into overlapping sub-chunks while inheriting parent `sop_id` and `section` metadata.
-* [x] **Hybrid Retrieval (BM25 + Vector Search):** Combined dense semantic embeddings (`nomic-embed-text`) with `BM25Okapi` keyword matching via Reciprocal Rank Fusion (RRF) so exact instrument error codes (e.g., `E-104`, `CAL-02`) rank #1 across large corpora.
-* [x] **cGMP Revision & Effective-Date Control:** Enforce metadata filtering (`status="Effective"`) so retired SOP revisions cannot leak into active troubleshooting steps.
+* [ ] **Role-Based Access Control (RBAC):** Separate standard analyst query access from QA administrator privileges for uploading, superseding, or retiring controlled SOP revisions.
+* [ ] **Tamper-Evident Audit Database:** Persist all troubleshooting queries, timestamps, retrieved chunk IDs, and generated JSON payloads into an immutable SQLite/PostgreSQL audit log for 21 CFR Part 11 readiness.
+* [ ] **Expanded Multi-Document Evaluation Suite:** Scale `evals/run_eval.py` beyond 7 baseline queries to benchmark cross-SOP reasoning, multi-page PDF troubleshooting matrices, and superseded-version conflict tests.
+* [ ] **Automated Document Lifecycle Sync:** Watch a controlled network folder or document management system (DMS) webhook to automatically re-index newly approved SOP revisions and archive retired ones.
 
 ---
 
@@ -123,11 +124,12 @@ Open two terminals inside `lab-sop-rag-assistant` (with `.venv` activated):
 lab-sop-rag-assistant/
 ├── app.py                   # Streamlit analyst UI, sidebar SOP uploader & audit export
 ├── requirements.txt         # Python dependencies
+├── chroma_db/               # Local vector index (auto-generated on embed, gitignored)
 ├── data/
-│   └── raw_sops/            # Controlled SOP source documents (.md, .pdf, .docx)
+│   └── raw_sops/            # Controlled SOP files (.md, .pdf, .docx)
 ├── docs/
-│   ├── engineering_notes.md # Architectural decisions & troubleshooting log
-│   └── ui_preview.png       # Application screenshot
+│   ├── engineering_notes.md # Architecture & engineering log
+│   └── ui_preview1.png      # Streamlit interface screenshot
 ├── evals/
 │   └── run_eval.py          # Grounding & citation accuracy benchmark script
 └── src/
