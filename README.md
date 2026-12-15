@@ -18,21 +18,17 @@ A local, air-gapped Retrieval-Augmented Generation (RAG) system designed for **Q
 ## 🏗️ System Architecture
 
 ```mermaid
-flowchart LR
-    subgraph Ingestion ["SOP Ingestion & Upload"]
-        A["Controlled SOPs<br/>(.md, .pdf, .docx)"] --> B["src/ingest.py<br/>Table-Aware Parser & Chunker"]
-        B --> C["src/embed.py<br/>nomic-embed-text + Upsert"]
-        C --> D[("ChromaDB<br/>Vector Store")]
-    end
+flowchart TD
+    A["Controlled SOPs (.md, .pdf, .docx)"] --> B["src/ingest.py • Table Parser & Chunker"]
+    B --> C["src/embed.py • nomic-embed-text Upsert"]
+    C --> D[("ChromaDB Vector Store")]
 
-    subgraph Runtime ["Troubleshooting & Live Upload"]
-        E["Streamlit UI<br/>(app.py)"] -- "POST /upload" --> B
-        E -- "POST /ask" --> F["FastAPI Backend<br/>(src/api.py)"]
-        F --> G["src/retrieve.py<br/>Top-K Semantic Search"]
-        G <--> D
-        G --> H["src/generate.py<br/>gemma4:12b (Strict JSON)"]
-        H --> E
-    end
+    E["Streamlit UI (app.py)"] -- "POST /upload" --> B
+    E -- "POST /ask" --> F["FastAPI Backend (src/api.py)"]
+    F --> G["src/retrieve.py • Top-K Search"]
+    G <--> D
+    G --> H["src/generate.py • gemma4:12b JSON"]
+    H --> E
 ```
 
 ---
