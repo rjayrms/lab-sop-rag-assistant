@@ -6,6 +6,18 @@ A local, air-gapped Retrieval-Augmented Generation (RAG) system designed for **Q
 
 ---
 
+## 🎯 Problem & Motivation
+
+In **cGMP-regulated Quality Control (QC) laboratories**, instrument faults (such as hematology analyzer aspiration errors or centrifuge temperature alarms) and out-of-specification (OOS) reagent checks require strict adherence to approved Standard Operating Procedures (SOPs):
+
+* **High Operational Cost of Manual Lookup:** Searching multi-page SOPs mid-run delays batch testing and product release.
+* **Data Privacy & Compliance Constraints:** Proprietary laboratory procedures cannot be sent to external cloud LLM APIs.
+* **Zero Tolerance for Hallucinations:** Unverified or fabricated troubleshooting steps create severe cGMP compliance and patient safety risks.
+
+This project solves all three constraints with a **100% local, air-gapped RAG pipeline** that enforces structured step-by-step outputs, verifiable SOP section citations, and automatic refusal of out-of-scope queries.
+
+---
+
 ## 🎯 Key Features
 
 * **100% Local & Air-Gapped Inference:** Powered by **Ollama** (`gemma4:12b` + `nomic-embed-text`) and **ChromaDB**—zero external API calls or cloud data exposure for proprietary laboratory SOPs.
