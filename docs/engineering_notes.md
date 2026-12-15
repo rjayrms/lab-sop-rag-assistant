@@ -58,3 +58,11 @@
 * **Motivation:** Laboratory analysts in regulated cGMP environments need an intuitive, browser-based interface to query equipment SOPs, inspect exact source citations (`sop_id` and section headers), and export timestamped session records for quality documentation without relying on external cloud services.
 * **Resolution:** Built `app.py` using Streamlit connected to the local FastAPI backend (`POST /ask` and `GET /health`) with split client timeouts (`5s` for health checks vs. `120s` for `gemma4:12b` inference), explicit out-of-scope guardrail alerts (`is_grounded: False`), and a one-click timestamped Markdown Audit Log export (`sop_troubleshooting_YYYYMMDD_HHMM.md`).
 
+---
+
+## Architectural Decision #8: Multi-Format SOP Ingestion, Upload Endpoint & Local Coding Pipe Guardrails (Phase 6)
+* **Date:** December 2026
+* **Affected Components:** `src/ingest.py`, `src/embed.py`, `src/api.py`, `app.py`, `requirements.txt`
+* **Motivation:** Supporting controlled `.pdf` and `.docx` SOPs alongside `.md` requires table-aware parsing, sub-section chunking, incremental ChromaDB `upsert` indexing without stale revision collisions, and a browser-based upload workflow; additionally, local multi-model code generation (`Gemma` + `Qwen`) exhibited context truncation and stubbed regressions when full source files were not injected directly.
+* **Resolution:** Extended `src/ingest.py` with `pymupdf4llm` and `python-docx` parsers plus overlapping sub-section chunking (`1800`/`200` chars), updated `src/embed.py` to purge stale `sop_id` vectors before deterministic `upsert`, added `POST /upload` in `src/api.py` paired with an expandable Streamlit sidebar uploader in `app.py`, and hardened the local Open WebUI builder pipe with live `PROJECT_DIR` file reading, automated Python `ast.parse()` stub detection, and a 5-stage `Gemma` fallback verification loop.
+

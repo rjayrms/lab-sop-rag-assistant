@@ -1,34 +1,41 @@
 import json
 from pathlib import Path
+from typing import Dict, List
 import chromadb
 import ollama
 
 
-def main():
-    # 1. Load the parsed SOP chunks created in Phase 1
-    chunks_file = Path("data/processed/chunks.json")
-    chunks = json.loads(chunks_file.read_text(encoding="utf-8"))
-    print(f"Loaded {len(chunks)} chunks from {chunks_file}")
+def upsert_chunks(
+    chunks: List[Dict],
+    db_path: str = "data/chroma_db",
+    collection_name: str = "lab_sops",
+) -> int:
+    """Purges stale chunks for incoming SOP IDs and upserts updated vectors into ChromaDB."""
+    if not chunks:
+        return 0
 
-    # 2. Initialize persistent ChromaDB client & reset collection for clean re-runs
-    chroma_client = chromadb.PersistentClient(path="data/chroma_db")
-    collection_name = "lab_sops"
+    chroma_client = chromadb.PersistentClient(path=db_path)
+    collection = chroma_client.get_or_create_collection(name=collection_name)
 
-    existing_names = [c.name for c in chroma_client.list_collections()]
-    if collection_name in existing_names:
-        chroma_client.delete_collection(name=collection_name)
+    # Remove stale chunks per SOP ID before upserting updated revisions
+    unique_sop_ids = {str(chunk.get("sop_id", "SOP")) for chunk in chunks}
+    for sop_id in unique_sop_ids:
+        collection.delete(where={"sop_id": sop_id})
 
-    collection = chroma_client.create_collection(name=collection_name)
+    ids: List[str] = []
+    documents: List[str] = []
+    metadatas: List[Dict[str, str]] = []
+    embeddings: List[List[float]] = []
 
-    # 3. Embed each chunk locally via Ollama
-    ids = []
-    documents = []
-    metadatas = []
-    embeddings = []
+    # Track per-SOP index so IDs stay deterministic even across multi-SOP batches
+    sop_counters: Dict[str, int] = {}
 
-    for idx, chunk in enumerate(chunks):
+    for chunk in chunks:
+        sop_id = str(chunk.get("sop_id", "SOP"))
+        idx = sop_counters.get(sop_id, 0)
+        sop_counters[sop_id] = idx + 1
+
         combined_text = f"Section: {chunk['section']}\n\n{chunk['text']}"
-
         response = ollama.embed(
             model="nomic-embed-text",
             input=combined_text,
@@ -37,20 +44,32 @@ def main():
 
         meta = {k: str(v) for k, v in chunk.items() if k != "text"}
 
-        ids.append(f"chunk_{idx:03d}")
+        ids.append(f"{sop_id}__{idx:03d}")
         documents.append(combined_text)
         metadatas.append(meta)
         embeddings.append(vector)
-        print(f"Embedded [{idx + 1}/{len(chunks)}]: {meta.get('sop_id', 'SOP')} — {chunk['section']}")
+        print(f"Embedded [{sop_id}__{idx:03d}]: {chunk['section']}")
 
-    # 4. Store everything in ChromaDB
-    collection.add(
+    collection.upsert(
         ids=ids,
         documents=documents,
         metadatas=metadatas,
         embeddings=embeddings,
     )
-    print(f"\nSuccessfully stored {collection.count()} vectors in data/chroma_db/")
+    return len(ids)
+
+
+def main():
+    chunks_file = Path("data/processed/chunks.json")
+    if not chunks_file.exists():
+        print(f"Error: {chunks_file} not found. Run src/ingest.py first.")
+        return
+
+    chunks = json.loads(chunks_file.read_text(encoding="utf-8"))
+    print(f"Loaded {len(chunks)} chunks from {chunks_file}")
+
+    count = upsert_chunks(chunks)
+    print(f"\nSuccessfully upserted {count} vectors into data/chroma_db/")
 
 
 if __name__ == "__main__":

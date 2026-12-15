@@ -5,3 +5,6 @@ fastapi
 uvicorn
 streamlit
 requests
+pymupdf4llm
+python-docx
+python-multipart

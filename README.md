@@ -99,13 +99,13 @@ lab-sop-rag-assistant/
 
 ## 🔮 Future Enhancements (Production cGMP Scaling)
 
-To transition this prototype from structured Markdown SOPs to full-scale controlled laboratory document libraries, the next development phase focuses on:
+To transition this prototype from structured Markdown SOPs to full-scale controlled laboratory document libraries, the Phase 6 production roadmap tracks:
 
-* **Interactive SOP Upload Pipeline (`POST /upload`):** Add a Streamlit sidebar file uploader (`st.file_uploader`) paired with a FastAPI ingestion endpoint for incremental `.pdf`, `.docx`, and `.md` indexing via deterministic ChromaDB `upsert` operations.
-* **Multi-Format & Table-Aware Parsing:** Integrate `PyMuPDF4LLM` and `python-docx` to extract official controlled SOPs while preserving troubleshooting decision tables and stripping repeated page headers and footers.
-* **Sub-Section Chunking with Parent Metadata:** Split long, multi-page SOP sections into overlapping ~500-token sub-chunks while inheriting parent `sop_id`, `revision`, and `section` metadata.
-* **Hybrid Retrieval (BM25 + Vector Search):** Combine dense semantic embeddings with BM25 keyword matching so exact instrument error codes (e.g., `E-104`) and SOP IDs rank accurately across large corpora.
-* **cGMP Revision & Effective-Date Control:** Enforce metadata filtering (`status="Effective"`) and automatically supersede prior document revisions upon upload so retired procedures are never retrieved.
+* [x] **Interactive SOP Upload Pipeline (`POST /upload`):** Streamlit sidebar file uploader (`st.file_uploader`) paired with a FastAPI ingestion endpoint for incremental `.pdf`, `.docx`, and `.md` indexing via deterministic ChromaDB `upsert` operations.
+* [x] **Multi-Format & Table-Aware Parsing:** Integrated `PyMuPDF4LLM` and `python-docx` to extract official controlled SOPs while preserving troubleshooting decision tables.
+* [x] **Sub-Section Chunking with Parent Metadata:** Automatic splitting of long SOP sections (>2,000 characters) into overlapping sub-chunks while inheriting parent `sop_id` and `section` metadata.
+* [ ] **Hybrid Retrieval (BM25 + Vector Search):** Combine dense semantic embeddings with BM25 keyword matching via Reciprocal Rank Fusion (RRF) so exact instrument error codes (e.g., `E-104`, `CAL-02`) rank #1 across large corpora.
+* [ ] **cGMP Revision & Effective-Date Control:** Enforce metadata filtering (`status="Effective"`) so retired SOP revisions cannot leak into active troubleshooting steps.
 
 ---
 

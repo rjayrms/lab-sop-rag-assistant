@@ -4,3 +4,6 @@ __pycache__/
 *.db
 data/processed/
 data/chroma_db/
+data/raw_sops/uploaded/
+test_sops/
+generate_test_sops.py
