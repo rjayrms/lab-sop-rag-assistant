@@ -68,7 +68,7 @@ def generate_answer(query: str, top_k: int = 3, model_name: str = "gemma4:12b") 
         ],
         format="json",
         think=False,
-        options={"temperature": 0.1},
+        options={"temperature": 0.0},
     )
 
     raw_json = response.message.content.strip()

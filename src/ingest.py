@@ -151,10 +151,12 @@ def parse_sop_file(file_path: Path, override_meta: Optional[Dict] = None) -> Lis
         chunk.setdefault("title", file_path.stem)
         chunk.setdefault("instrument", "General")
         chunk.setdefault("effective_date", "Unknown")
+        chunk.setdefault("status", "Effective")
 
         final_chunks.extend(chunk_section(chunk))
 
     return final_chunks
+
 
 
 def main():

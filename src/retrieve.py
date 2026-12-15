@@ -24,7 +24,10 @@ def retrieve_sops(
     chroma_client = chromadb.PersistentClient(path=db_path)
     collection = chroma_client.get_or_create_collection(name=collection_name)
 
-    all_records = collection.get(include=["documents", "metadatas"])
+    all_records = collection.get(
+        where={"status": "Effective"},
+        include=["documents", "metadatas"],
+    )
     doc_ids = all_records.get("ids") or []
     documents = all_records.get("documents") or []
     metadatas = all_records.get("metadatas") or []
@@ -44,8 +47,10 @@ def retrieve_sops(
     vec_results = collection.query(
         query_embeddings=[query_embedding],
         n_results=candidate_k,
+        where={"status": "Effective"},
         include=["distances"],
     )
+
 
     vec_ids = (vec_results.get("ids") or [[]])[0]
     vec_distances = (vec_results.get("distances") or [[]])[0]
@@ -66,13 +71,14 @@ def retrieve_sops(
     )[:candidate_k]
     bm25_ids = [doc_ids[idx] for idx in bm25_ranked_indices if bm25_scores[idx] > 0]
 
-    # 3. Reciprocal Rank Fusion (RRF)
+    # 3. Weighted Reciprocal Rank Fusion (0.7 Vector + 0.3 BM25)
     rrf_scores: Dict[str, float] = {}
     for rank, doc_id in enumerate(vec_ids, start=1):
-        rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + 1.0 / (rrf_k + rank)
+        rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + 0.7 / (rrf_k + rank)
 
     for rank, doc_id in enumerate(bm25_ids, start=1):
-        rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + 1.0 / (rrf_k + rank)
+        rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + 0.3 / (rrf_k + rank)
+
 
     ranked_doc_ids = sorted(
         rrf_scores.keys(),

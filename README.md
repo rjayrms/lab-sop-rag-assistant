@@ -51,7 +51,7 @@ Evaluated against a 7-query cGMP laboratory benchmark (`evals/run_eval.py`) cove
 
 | Metric | Score | Description |
 | :--- | :--- | :--- |
-| **Grounding Accuracy** | **85.7%** | Correctly distinguishes SOP-supported faults from out-of-scope queries (`is_grounded` flag) |
+| **Grounding Accuracy** | **85.71%** | Correctly distinguishes SOP-supported faults from out-of-scope queries (`is_grounded` flag) |
 | **Citation Accuracy** | **80.0%** | Accurately cites exact `sop_id` and section headers without fabricating references |
 
 ---
@@ -74,7 +74,7 @@ To transition this prototype from structured Markdown SOPs to full-scale control
 * [x] **Multi-Format & Table-Aware Parsing:** Integrated `PyMuPDF4LLM` and `python-docx` to extract official controlled SOPs while preserving troubleshooting decision tables.
 * [x] **Sub-Section Chunking with Parent Metadata:** Automatic splitting of long SOP sections (>2,000 characters) into overlapping sub-chunks while inheriting parent `sop_id` and `section` metadata.
 * [x] **Hybrid Retrieval (BM25 + Vector Search):** Combined dense semantic embeddings (`nomic-embed-text`) with `BM25Okapi` keyword matching via Reciprocal Rank Fusion (RRF) so exact instrument error codes (e.g., `E-104`, `CAL-02`) rank #1 across large corpora.
-* [ ] **cGMP Revision & Effective-Date Control:** Enforce metadata filtering (`status="Effective"`) so retired SOP revisions cannot leak into active troubleshooting steps.
+* [x] **cGMP Revision & Effective-Date Control:** Enforce metadata filtering (`status="Effective"`) so retired SOP revisions cannot leak into active troubleshooting steps.
 
 ---
 
@@ -90,7 +90,7 @@ To transition this prototype from structured Markdown SOPs to full-scale control
 
 ### 2. Installation
 ```bash
-git clone https://github.com
+git clone https://github.com/rjayrms/lab-sop-rag-assistant
 cd lab-sop-rag-assistant
 python -m venv .venv
 .venv\Scripts\Activate.ps1
