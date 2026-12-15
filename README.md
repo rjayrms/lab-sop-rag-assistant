@@ -1,99 +1,60 @@
-# 🧪 Lab SOP & Instrument Troubleshooting Assistant (RAG)
+# 🧪 cGMP QC Lab SOP Troubleshooting Assistant
 
-> **Status:** ✅ Complete (Phase 5 Complete — Streamlit Analyst UI & Audit Log Export Built)
+A local, air-gapped Retrieval-Augmented Generation (RAG) system designed for **Quality Control (QC) Laboratories** operating under **cGMP** compliance. The assistant retrieves approved Standard Operating Procedures (`.md`, `.pdf`, `.docx`) and generates structured, citation-backed troubleshooting procedures with strict anti-hallucination guardrails.
 
-
-## 📖 About
-A citation-grounded Retrieval-Augmented Generation (RAG) assistant designed for cGMP Quality Control (QC) laboratory workflows. This tool enables lab analysts to quickly query Standard Operating Procedures (SOPs) and instrument troubleshooting manuals with strict source citations to reduce out-of-specification (OOS) investigation and equipment downtime.
+![UI Preview](docs/ui_preview.png)
 
 ---
 
-## ⚠️ Problem
-Laboratory personnel frequently spend valuable time locating and interpreting SOPs during troubleshooting events.
+## 🎯 Key Features
 
-Delays in identifying the correct procedure can increase instrument downtime, extend turnaround times, and contribute to workflow bottlenecks.
-
-This project aims to provide rapid, citation-based access to approved procedures while maintaining traceability and compliance.
-
----
-
-## 🎯 Project Goals
-* **Zero-Hallucination Grounding:** Every troubleshooting step returned by the assistant is strictly anchored to verified SOP document IDs, revisions, and section headers.
-* **Domain-Aware Chunking:** Preserves SOP metadata (`sop_id`, `title`, `instrument`, `effective_date`, `section`) during document ingestion rather than relying on naive fixed-character splitting.
-* **End-to-End Architecture:** Built backend-first using Python, ChromaDB, Ollama, FastAPI, Pydantic, and Streamlit.
+* **100% Local & Air-Gapped Inference:** Powered by **Ollama** (`gemma4:12b` + `nomic-embed-text`) and **ChromaDB**—zero external API calls or cloud data exposure for proprietary laboratory SOPs.
+* **Multi-Format SOP Ingestion & Live Upload (`POST /upload`):** Supports structured `.md`, `.pdf` (`PyMuPDF4LLM`), and `.docx` (`python-docx`) SOPs with table preservation, overlapping sub-section chunking, and incremental ChromaDB `upsert` indexing directly from the Streamlit sidebar.
+* **Strict cGMP Grounding & Guardrails:** Enforces structured JSON outputs (`summary`, `troubleshooting_steps`, `citations`, `is_grounded`) and automatically refuses out-of-scope or unsupported queries (`is_grounded: false`).
+* **Analyst-Ready Streamlit UI & Audit Export:** Displays diagnostic summaries, numbered step-by-step procedures, expandable SOP section citations, real-time backend health monitoring, and one-click `.md` Q&A audit log downloads.
 
 ---
 
 ## 🏗️ System Architecture
 
 ```mermaid
-flowchart TD
-    subgraph Offline ["1. Offline Ingestion & Indexing Pipeline"]
-        A["📄 Raw QC SOPs & Manuals<br/>(data/raw_sops/*.md)"] --> B["⚙️ Section & Metadata Parser<br/>(src/ingest.py)"]
-        B --> C["📦 Structured Chunks + Metadata<br/>(data/processed/chunks.json)"]
-        C --> D["🧠 Local Embedding Model<br/>(Ollama: nomic-embed-text)"]
-        D --> E[("🗄️ ChromaDB Vector Store<br/>(data/chroma_db/)")]
+flowchart LR
+    subgraph Ingestion ["SOP Ingestion & Upload"]
+        A["Controlled SOPs<br/>(.md, .pdf, .docx)"] --> B["src/ingest.py<br/>Table-Aware Parser & Chunker"]
+        B --> C["src/embed.py<br/>nomic-embed-text + Upsert"]
+        C --> D[("ChromaDB<br/>Vector Store")]
     end
 
-    subgraph Online ["2. Real-Time Troubleshooting & Citation Pipeline"]
-        F["🧑‍🔬 Lab Analyst Query<br/>(Streamlit UI → FastAPI)"] --> G["🔍 Semantic Search<br/>(src/retrieve.py)"]
-        E <-->|"Top-K Matching SOP Sections"| G
-        G --> H["🤖 Local Grounded Generation<br/>(Ollama: gemma4:12b + Pydantic Schema)"]
-        H --> I["✅ Verified Response<br/>(Troubleshooting Steps + SOP ID & Section Citations)"]
+    subgraph Runtime ["Troubleshooting & Live Upload"]
+        E["Streamlit UI<br/>(app.py)"] -- "POST /upload" --> B
+        E -- "POST /ask" --> F["FastAPI Backend<br/>(src/api.py)"]
+        F --> G["src/retrieve.py<br/>Top-K Semantic Search"]
+        G <--> D
+        G --> H["src/generate.py<br/>gemma4:12b (Strict JSON)"]
+        H --> E
     end
-
-    style Offline fill:#f8fafc,stroke:#94a3b8,stroke-width:1px
-    style Online fill:#f0fdf4,stroke:#86efac,stroke-width:1px
-```
----
-
-## 🖥️ UI Preview
-
-![cGMP QC Lab Troubleshooter Streamlit UI](docs/ui_preview.png)
-
----
-
-## 📂 Project Structure
-
-```text
-lab-sop-rag-assistant/
-├── data/
-│   ├── raw_sops/            # Markdown QC SOPs & instrument troubleshooting guides
-│   ├── processed/           # Parsed JSON chunks (gitignored)
-│   └── chroma_db/           # Persistent ChromaDB vector store (gitignored)
-├── docs/
-│   └── engineering_notes.md # Debugging log & architectural decisions
-├── evals/
-│   └── run_eval.py          # Automated retrieval & grounding benchmark
-├── src/
-│   ├── ingest.py            # Section-aware SOP parser
-│   ├── embed.py             # Local Ollama vector indexer
-│   ├── retrieve.py          # Top-K semantic vector search
-│   ├── generate.py          # Pydantic-grounded Gemma 4 generator
-│   └── api.py               # FastAPI /health and /ask endpoints
-├── app.py                   # Streamlit analyst UI & Markdown audit log exporter
-├── .gitignore
-├── requirements.txt
-└── README.md
 ```
 
 ---
 
-## 🛠️ Tech Stack
-* **Language:** Python 3.11+
-* **Vector Database:** ChromaDB
-* **LLM & Embeddings (Local Offline):** Ollama (`nomic-embed-text`, `gemma4:12b`)
-* **Backend API:** FastAPI + Uvicorn + Pydantic
-* **Frontend UI:** Streamlit
+## 📊 Evaluation Benchmarks
+
+Evaluated against a 7-query cGMP laboratory benchmark (`evals/run_eval.py`) covering in-scope equipment faults (`SOP-EQ-008`), reagent/QC release failures (`SOP-QC-014`), and out-of-scope negative controls:
+
+| Metric | Score | Description |
+| :--- | :--- | :--- |
+| **Grounding Accuracy** | **85.7%** | Correctly distinguishes SOP-supported faults from out-of-scope queries (`is_grounded` flag) |
+| **Citation Accuracy** | **80.0%** | Accurately cites exact `sop_id` and section headers without fabricating references |
 
 ---
 
 ## 🚀 Roadmap & Progress
-- [x] **Phase 1: Data & Ingestion** — Created sample QC SOPs (`SOP-QC-014`, `SOP-EQ-008`) and built UTF-8 BOM-safe section-level metadata parser (`src/ingest.py`).
-- [x] **Phase 2: Vector Storage & Retrieval** — Embedded processed chunks locally using Ollama (`nomic-embed-text`) into ChromaDB (`src/embed.py`) and built top-K semantic search (`src/retrieve.py`).
-- [x] **Phase 3: Citation-Grounded Generation** — Connected retrieved context to local `gemma4:12b` via Ollama with strict Pydantic output schemas (`src/generate.py`).
-- [x] **Phase 4: API & Evaluation** — Exposed FastAPI endpoints (`src/api.py`) and built automated retrieval/citation accuracy benchmarks (`evals/run_eval.py` — 85.7% grounding, 80.0% citation accuracy).
-- [x] **Phase 5: Frontend UI** — Built an interactive analyst interface in Streamlit (`app.py`) with live backend health checks, adjustable Top-K retrieval, expandable SOP citations, out-of-scope guardrail alerts, and Markdown audit log export.
+
+* [x] **Phase 1 — Ingestion & Chunking (`src/ingest.py`):** Section-aware Markdown parser preserving SOP ID, title, instrument, and effective date metadata.
+* [x] **Phase 2 — Local Embeddings & Vector Store (`src/embed.py`):** Local vector indexing using `nomic-embed-text` and persistent ChromaDB storage.
+* [x] **Phase 3 — Grounded Generation (`src/generate.py`):** Schema-enforced JSON troubleshooting responses via `gemma4:12b` (`think=False`) with out-of-scope refusal guardrails.
+* [x] **Phase 4 — FastAPI Backend & Evaluation Suite (`src/api.py`, `evals/run_eval.py`):** REST endpoints (`/health`, `/ask`) and automated grounding/citation benchmarking.
+* [x] **Phase 5 — Streamlit Analyst UI (`app.py`):** Interactive chat interface with numbered procedures, citation cards, health checks, and `.md` audit log export.
 
 ---
 
@@ -111,41 +72,60 @@ To transition this prototype from structured Markdown SOPs to full-scale control
 
 ## ⚙️ Local Setup
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/rjayrms/lab-sop-rag-assistant
-   cd lab-sop-rag-assistant
-   ```
+### 1. Prerequisites
+* Python 3.11+
+* [Ollama](https://ollama.com) installed locally with the following models pulled:
+  ```bash
+  ollama pull gemma4:12b
+  ollama pull nomic-embed-text
+  ```
 
-2. **Create and activate a virtual environment:**
-   ```powershell
-   python -m venv .venv
-   .venv\Scripts\Activate.ps1
-   ```
+### 2. Installation
+```bash
+git clone https://github.com
+cd lab-sop-rag-assistant
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
 
-3. **Install dependencies:**
-   ```powershell
-   pip install -r requirements.txt
-   ```
+### 3. Build Initial Vector Index
+```bash
+python src/ingest.py
+python src/embed.py
+```
 
-4. **Ensure Ollama models are pulled locally:**
-   ```powershell
-   ollama pull nomic-embed-text
-   ollama pull gemma4:12b
-   ```
+### 4. Run Backend & Analyst UI
+Open two terminals inside `lab-sop-rag-assistant` (with `.venv` activated):
 
-5. **Run the ingestion & embedding pipeline:**
-   ```powershell
-   python src/ingest.py
-   python src/embed.py
-   python src/retrieve.py
-   python src/generate.py
-   ```
+* **Terminal 1 (FastAPI Backend):**
+  ```bash
+  uvicorn src.api:app --reload
+  ```
+* **Terminal 2 (Streamlit UI):**
+  ```bash
+  streamlit run app.py
+  ```
 
-6. **Launch the FastAPI backend and Streamlit UI (in two separate terminals):**
-   ```powershell
-   uvicorn src.api:app --reload
-   ```
-   ```powershell
-   streamlit run app.py
-   ```
+---
+
+## 📁 Project Structure
+
+```text
+lab-sop-rag-assistant/
+├── app.py                   # Streamlit analyst UI, sidebar SOP uploader & audit export
+├── requirements.txt         # Python dependencies
+├── data/
+│   └── raw_sops/            # Controlled SOP source documents (.md, .pdf, .docx)
+├── docs/
+│   ├── engineering_notes.md # Architectural decisions & troubleshooting log
+│   └── ui_preview.png       # Application screenshot
+├── evals/
+│   └── run_eval.py          # Grounding & citation accuracy benchmark script
+└── src/
+    ├── api.py               # FastAPI server (/health, /ask, /upload)
+    ├── embed.py             # Ollama nomic-embed-text & ChromaDB upsert indexing
+    ├── generate.py          # Gemma 4 structured JSON generation & guardrails
+    ├── ingest.py            # Multi-format SOP parser (.md, .pdf, .docx) & chunker
+    └── retrieve.py          # ChromaDB semantic similarity search
+```
