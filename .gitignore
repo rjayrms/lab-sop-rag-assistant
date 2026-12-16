@@ -7,3 +7,6 @@ data/chroma_db/
 data/raw_sops/uploaded/
 test_sops/
 generate_test_sops.py
+.vscode/
+G+Q Phase6 Responses/
+PROJECT_CONTEXT.md.txt
