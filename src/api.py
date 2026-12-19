@@ -1,5 +1,6 @@
 import os
 import sys
+import time
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel
 from typing import List, Optional
@@ -9,11 +10,23 @@ from pathlib import Path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 # Import directly from the existing generate.py
-from src.generate import generate_answer, TroubleshootingResponse
+from src.generate import generate_answer, TroubleshootingResponse, Citation
 from src.ingest import parse_sop_file
 from src.embed import upsert_chunks
+# Import audit functions
+from src.audit import get_recent_audits, init_audit_db, log_query
+from contextlib import asynccontextmanager
 
 app = FastAPI(title="SOP Troubleshooting API")
+
+# --- Startup Hook for Audit DB Initialization ---
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_audit_db()
+    yield
+
+app = FastAPI(title="SOP Troubleshooting API", lifespan=lifespan)
+# ---------------------------------------------
 
 class AskRequest(BaseModel):
     query: str
@@ -25,12 +38,39 @@ async def health_check():
 
 @app.post("/ask", response_model=TroubleshootingResponse)
 async def ask_question(request: AskRequest):
-    if not request.query or not request.query.strip():
-        raise HTTPException(status_code=400, detail="Query cannot be empty")
-    
+    start_time = time.perf_counter()
+
     try:
-        result = generate_answer(query=request.query, top_k=request.top_k)
-        return result
+        response: TroubleshootingResponse = generate_answer(
+            query=request.query, top_k=request.top_k
+        )
+
+        # Pull retrieved chunk IDs safely if retrieve_sops is available
+        chunk_ids: List[str] = []
+        try:
+            from src.retrieve import retrieve_sops
+            retrieved = retrieve_sops(query=request.query, top_k=request.top_k)
+            chunk_ids = [
+                str(item.get("id") or item.get("chunk_id"))
+                for item in retrieved
+                if isinstance(item, dict) and (item.get("id") or item.get("chunk_id"))
+            ]
+        except Exception:
+            chunk_ids = []
+
+        sop_ids = list(dict.fromkeys(c.sop_id for c in response.citations))
+        latency_ms = int((time.perf_counter() - start_time) * 1000)
+
+        log_query(
+            query=request.query,
+            chunk_ids=chunk_ids,
+            sop_ids=sop_ids,
+            is_grounded=response.is_grounded,
+            citations=response.citations,
+            inference_latency_ms=latency_ms,
+        )
+
+        return response
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error processing request: {str(e)}")
 
@@ -100,6 +140,13 @@ async def upload_sop(
         "sop_id": extracted_sop_id,
         "chunks_indexed": indexed_count
     }
+
+@app.get("/audits")
+async def get_audits(limit: int = 50):
+    """Retrieves the most recent audit logs for compliance review."""
+    audits = get_recent_audits(limit=limit)
+    return {"audits": audits}
+
 
 if __name__ == "__main__":
     import uvicorn

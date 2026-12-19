@@ -1,13 +1,17 @@
 import streamlit as st
 import requests
 from datetime import datetime
-from typing import Dict, Any
+from typing import Dict, Any, List
+import json
+import csv
+from io import StringIO
 
 # --- Constants ---
 BACKEND_URL = "http://127.0.0.1:8000"
 ASK_ENDPOINT = f"{BACKEND_URL}/ask"
 UPLOAD_ENDPOINT = f"{BACKEND_URL}/upload"
 HEALTH_ENDPOINT = f"{BACKEND_URL}/health"
+AUDITS_ENDPOINT = f"{BACKEND_URL}/audits"
 HEALTH_TIMEOUT = 5
 INFERENCE_TIMEOUT = 120
 
@@ -25,6 +29,8 @@ if "top_k" not in st.session_state:
     st.session_state.top_k = 3
 if "last_health_check" not in st.session_state:
     st.session_state.last_health_check = None
+if "audit_log" not in st.session_state:
+    st.session_state.audit_log = []
 
 # --- Helper Functions ---
 def fetch_health() -> Dict[str, Any]:
@@ -35,6 +41,16 @@ def fetch_health() -> Dict[str, Any]:
         return response.json()
     except Exception:
         return {"status": "offline"}
+
+def fetch_recent_audits(limit: int = 25) -> List[Dict[str, Any]]:
+    """Fetches recent audit logs from the backend API for compliance review."""
+    try:
+        response = requests.get(AUDITS_ENDPOINT, params={"limit": limit}, timeout=HEALTH_TIMEOUT)
+        response.raise_for_status()
+        return response.json().get("audits", [])
+    except requests.exceptions.RequestException:
+        st.warning("Could not fetch audit logs: Connection error or timeout.")
+        return []
 
 def format_troubleshooting_response(result: Dict[str, Any]) -> str:
     """Formats summary and ordered troubleshooting_steps into clean Markdown."""
@@ -94,6 +110,7 @@ with st.sidebar:
 
     if st.button("🗑️ Clear Chat History", use_container_width=True):
         st.session_state.messages = []
+        st.session_state.audit_log = []
         st.rerun()
 
     # --- Upload New SOP ---
@@ -151,6 +168,75 @@ with st.sidebar:
                         st.error(f"❌ **Connection Error:** Failed to connect to backend. Ensure Uvicorn is running. ({str(e)})")
                     except Exception as e:
                         st.error(f"❌ **Unexpected Error:** {str(e)}")
+
+    # --- Audit Log Viewer Section ---
+    with st.expander("📋 21 CFR Part 11 Query Audit Log", expanded=False):
+        if st.button("🔄 Refresh Audit Log", use_container_width=True):
+            with st.spinner("Fetching audit logs..."):
+                audits = fetch_recent_audits(limit=25)
+                st.session_state.audit_log = audits
+                st.success(f"✅ Loaded {len(audits)} audit records.")
+
+        if st.session_state.audit_log:
+            st.markdown("#### Recent Audit Records")
+
+            # Prepare data for display as a list of dicts
+            table_data = []
+            for audit in st.session_state.audit_log:
+                # Truncate long queries for display
+                query_display = audit.get("query", "")[:50] + ("..." if len(audit.get("query", "")) > 50 else "")
+                
+                table_data.append(
+                    {
+                        "ID": audit.get("id", ""),
+                        "Timestamp (UTC)": audit.get("timestamp_utc", ""),
+                        "Query": query_display,
+                        "Grounded": "✅" if audit.get("is_grounded") else "❌",
+                        "SOP IDs": ", ".join(audit.get("retrieved_sop_ids", [])),
+                        "Latency (ms)": audit.get("inference_latency_ms", ""),
+                    }
+                )
+
+            st.table(table_data)
+
+            # CSV Download Button
+            csv_buffer = StringIO()
+            writer = csv.writer(csv_buffer)
+            # Header
+            writer.writerow(
+                [
+                    "ID",
+                    "Timestamp (UTC)",
+                    "Query",
+                    "Is Grounded",
+                    "SOP IDs",
+                    "Latency (ms)",
+                    "Chunk IDs",
+                    "Citations",
+                ]
+            )
+            # Rows
+            for audit in st.session_state.audit_log:
+                writer.writerow(
+                    [
+                        audit.get("id", ""),
+                        audit.get("timestamp_utc", ""),
+                        audit.get("query", ""),
+                        str(audit.get("is_grounded")),
+                        ", ".join(audit.get("retrieved_sop_ids", [])),
+                        audit.get("inference_latency_ms", ""),
+                        json.dumps(audit.get("retrieved_chunk_ids", [])),
+                        json.dumps(audit.get("citations", [])),
+                    ]
+                )
+
+            st.download_button(
+                label="📥 Download Audit Log (.csv)",
+                data=csv_buffer.getvalue(),
+                file_name=f"audit_log_{datetime.now().strftime('%Y%m%d_%H%M')}.csv",
+                mime="text/csv",
+            )
+
 # --- Main Chat Area ---
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
