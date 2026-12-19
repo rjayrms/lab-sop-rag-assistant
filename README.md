@@ -161,4 +161,10 @@ lab-sop-rag-assistant/
 
 *This `README.md` reflects the current state of the `lab-sop-rag-assistant` codebase as of the latest commit.*
 
---- 
+---
+
+## 🔒 Copyright & Proprietary Notice
+
+Copyright © 2026 **Ralph Justin Ramos**. All rights reserved.
+
+This repository is made publicly visible solely for portfolio, educational review, and evaluation purposes. No license or permission is granted to copy, reproduce, modify, distribute, or use any part of this codebase or its architecture in commercial or non-commercial projects without prior written permission from the author.
